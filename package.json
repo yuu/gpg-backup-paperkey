@@ -1,0 +1,9 @@
+{
+  "name": "gpg-paperkey-html",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "eta": "^3.5.0"
+  }
+}

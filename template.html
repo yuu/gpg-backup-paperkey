@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GPG Key Backup - <%= it.keyFpr %></title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: "Courier New", Courier, monospace;
+    color: #000;
+    background: #fff;
+  }
+
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 15mm;
+    margin: 0 auto;
+  }
+
+  .header {
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #000;
+  }
+
+  .header h1 {
+    font-size: 14px;
+    margin-bottom: 2px;
+  }
+
+  .header .meta {
+    font-size: 9px;
+  }
+
+  /* Side by side layout */
+  .content {
+    display: flex;
+    gap: 16px;
+  }
+
+  .qr-section {
+    flex: 0 0 auto;
+    text-align: center;
+  }
+
+  .qr-section img {
+    width: 55mm;
+    height: auto;
+    image-rendering: pixelated;
+  }
+
+  .qr-section .note {
+    font-size: 7px;
+    color: #666;
+    margin-top: 4px;
+  }
+
+  .text-section {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .text-section code {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 9px;
+    line-height: 1.6;
+    display: block;
+  }
+
+  /* Restore */
+  .restore {
+    margin-top: 16px;
+    padding: 8px;
+    border: 1px solid #000;
+    font-size: 8px;
+  }
+
+  .restore pre {
+    margin: 2px 0;
+  }
+
+  /* Print */
+  @media print {
+    body { background: #fff; }
+
+    @page {
+      size: A4;
+      margin: 0;
+    }
+
+    .page {
+      padding: 15mm;
+      min-height: auto;
+    }
+
+    .no-print {
+      display: none;
+    }
+  }
+
+  /* Screen print button */
+  .print-btn {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    padding: 8px 16px;
+    background: #333;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    border-radius: 4px;
+  }
+
+  .print-btn:hover {
+    background: #555;
+  }
+</style>
+</head>
+<body>
+
+<button class="print-btn no-print" onclick="window.print()">Print</button>
+
+<div class="page">
+  <div class="header">
+    <h1>GPG Key Backup</h1>
+    <div class="meta">
+      <div><%= it.keyUid %></div>
+      <div><%= it.keyFpr %></div>
+      <div><%= it.timestamp %></div>
+    </div>
+  </div>
+
+  <div class="content">
+<% if (it.qrBase64) { %>
+    <div class="qr-section">
+      <img class="paperkey-qr" src="data:image/png;base64,<%= it.qrBase64 %>" alt="paperkey QR" />
+      <div class="note">output-type raw / level H</div>
+    </div>
+<% } %>
+    <div class="text-section">
+<% it.paperkeyLines.forEach(line => { %>
+      <code class="paperkey-text"><%= line %></code>
+<% }) %>
+    </div>
+  </div>
+
+  <div class="restore">
+    <pre>text: paperkey --pubring pub.gpg --secrets paperkey.txt | gpg --import</pre>
+    <pre>  QR: qrtool decode qr.png | paperkey --input-type raw --pubring pub.gpg | gpg --import</pre>
+  </div>
+</div>
+
+</body>
+</html>
