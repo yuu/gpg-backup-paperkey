@@ -1,14 +1,11 @@
-#!/usr/bin/env zx
-
 import { Eta } from 'eta';
+import template from './template.html';
 
 $.quiet = true;
 
-const __dirname = import.meta.dirname;
-
 // Parse arguments
 const fingerprint = argv._[0];
-const output = argv.o ?? path.join(__dirname, 'dist', 'paperkey-backup.html');
+const output = argv.o ?? path.join(import.meta.dirname, 'dist', 'paperkey-backup.html');
 
 if (!fingerprint) {
   console.error('Usage: ./paperkey-html.mjs <FINGERPRINT> [-o output.html]');
@@ -69,7 +66,6 @@ if (!qrBase64) {
 
 // Render template
 const eta = new Eta();
-const template = await fs.readFile(path.join(__dirname, 'template.html'), 'utf-8');
 const html = eta.renderString(template, { keyUid, keyFpr, timestamp, paperkeyLines, qrBase64 });
 
 await fs.mkdir(path.dirname(output), { recursive: true });
