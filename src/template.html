@@ -152,8 +152,9 @@
   </div>
 
   <div class="restore">
-    <pre>text: paperkey --pubring pub.gpg --secrets paperkey.txt | gpg --import</pre>
-    <pre>  QR: qrtool decode qr.png | paperkey --input-type raw --pubring pub.gpg | gpg --import</pre>
+    <pre>text: paperkey --pubring pub-key.gpg --secrets paperkey.txt | gpg --import</pre>
+    <pre>  QR: zbarimg --raw -q --set '*.binary' snapshot.jpg | head -c -1 | paperkey --input-type raw --pubring pub-key.gpg | gpg --import</pre>
+    <pre>      on macOS(BSD head): replace head -c -1 with perl -0777 -pe 'chop'</pre>
   </div>
 </div>
 

@@ -13,6 +13,8 @@ Generate a printable HTML backup of your GPG secret key with paperkey text and Q
 - [mise](https://mise.jdx.dev/)
 - [paperkey](https://www.jabberwocky.com/software/paperkey/)
 - [qrtool](https://github.com/sorairolake/qrtool)
+- [zbarimg](https://github.com/mchehab/zbar) (optional, for QR restore)
+- [imagesnap](https://github.com/rharder/imagesnap) (optional, for QR snapshot)
 
 ## Installation
 
@@ -21,6 +23,7 @@ git clone https://github.com/<user>/gpg-paperkey-html.git
 cd gpg-paperkey-html
 mise install
 pnpm install
+pnpm build
 ```
 
 ## Usage
@@ -35,61 +38,73 @@ export gpg public key:
 gpg --export <FINGERPRINT> > pub-key.gpg
 ```
 
-### Dry run
-
-from text:
-
-```bash
-grep 'paperkey-text' dist/paperkey-backup.html \
-  | sed 's/.*<code[^>]*>//;s/<\/code>//' \
-  | paperkey --pubring <path/to/file/public key.gpg> \
-  | gpg --import --dry-run
-```
-
-from qr:
-
-```bash
-grep 'paperkey-qr' dist/paperkey-backup.html \
-  | grep -o 'base64,[^"]*' \
-  | sed 's/base64,//' \
-  | base64 -d \
-  | qrtool decode \
-  | paperkey --input-type raw --pubring <path/to/file/public key.gpg> \
-  | gpg --import --dry-run
-```
-
 ### Restore
 
+(optional) キーサーバからpublic keyを取得する場合:
+
+```bash
+gpg --keyserver keys.openpgp.org --recv-keys <FINGERPRINT>
+gpg --export <FINGERPRINT> > pub-key.gpg
+```
+
 from text:
 
+紙に印刷されたpaperkey textを `paperkey.txt` に書き出してからリストアする。
+
 ```bash
-grep 'paperkey-text' dist/paperkey-backup.html \
-  | sed 's/.*<code[^>]*>//;s/<\/code>//' \
-  | paperkey --pubring <path/to/file/public key.gpg> \
+paperkey --pubring pub-key.gpg --secrets paperkey.txt | gpg --import
+```
+
+from QR:
+
+QRコードを撮影した写真から zbarimg で読み取りリストアする。
+
+```bash
+zbarimg --raw -q --set '*.binary' snapshot.jpg \
+  | head -c -1 \
+  | paperkey --input-type raw --pubring pub-key.gpg \
   | gpg --import
 ```
 
-from qr:
+- `--set '*.binary'` : バイナリモードで出力(UTF-8エンコーディング変換を回避)
+- `head -c -1` : zbarimgが付加する末尾の改行(0x0A)を除去。macOSのBSD headは `-c -1` 非対応のため `perl -0777 -pe 'chop'` で代替
+
+### Restore verification with podman (passコマンドで鍵を使う確認が含まれています)
+
+QRコードの写真から復元できることをpodmanコンテナ内で検証する。
+
+1. Take a snapshot of the printed QR code:
 
 ```bash
-grep 'paperkey-qr' dist/paperkey-backup.html \
-  | grep -o 'base64,[^"]*' \
-  | sed 's/base64,//' \
-  | base64 -d \
-  | qrtool decode \
-  | paperkey --input-type raw --pubring <path/to/file/public key.gpg> \
-  | gpg --import
+imagesnap -d 'FaceTime HD Camera' snapshot.jpg
 ```
 
-### 写真のQRから復元するには
-[zbarimg](https://github.com/mchehab/zbar)
+2. Start a podman container with the required files mounted:
 
 ```bash
-zbarimg --raw -q snapshot.jpg \
-  | iconv -f utf-8 -t iso-8859-1 | perl -0777 -pe 'chop' \
-  | paperkey --input-type raw --pubring <path/to/file/public key.gpg> \
-  | gpg --import --dry-run
+podman run -it --rm \
+  -v ~/.password-store:/root/.password-store:ro \
+  -v ./pub-key.gpg:/tmp/pub-key.gpg:ro \
+  -v ./snapshot.jpg:/tmp/snapshot.jpg:ro \
+  debian:bookworm bash
 ```
 
-- iconv -f utf-8 -t iso-8859-1 : 0x7F超のバイトがUTF-8の2バイトに膨張するのを元に戻す
-- perl -0777 -pe 'chop' : zbarimgが付加する末尾の改行(0x0A)を除去(macOSのheadは -c -1 不可)
+3. Inside the container, install dependencies and restore the key:
+
+```bash
+apt-get update && apt-get install -y paperkey zbar-tools gnupg pass
+
+zbarimg --raw -q --set '*.binary' /tmp/snapshot.jpg \
+  | head -c -1 \
+  | paperkey --input-type raw --pubring /tmp/pub-key.gpg \
+  | gpg --batch --pinentry-mode loopback --import
+```
+
+- `--set '*.binary'` : バイナリモードで出力(UTF-8エンコーディング変換を回避)
+- `head -c -1` : zbarimgが付加する末尾の改行(0x0A)を除去
+
+4. Verify with pass:
+
+```bash
+pass show <entry>
+```

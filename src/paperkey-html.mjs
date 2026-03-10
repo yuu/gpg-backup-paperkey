@@ -23,10 +23,16 @@ for (const cmd of ['gpg', 'paperkey', 'qrtool', 'base64']) {
 }
 
 // Verify key exists
+let keyListOutput;
 try {
-  await $`gpg --list-secret-keys ${fingerprint} 2>/dev/null`;
+  keyListOutput = (await $`gpg --list-secret-keys ${fingerprint} 2>/dev/null`).stdout;
 } catch {
   console.error(`Error: secret key not found for ${fingerprint}`);
+  process.exit(1);
+}
+
+if (/^sec#/m.test(keyListOutput)) {
+  console.error('Error: master secret key is not available on this machine (stub only)');
   process.exit(1);
 }
 
